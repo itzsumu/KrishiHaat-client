@@ -94,11 +94,12 @@ function formatDate(value) {
 
   if (Number.isNaN(date.getTime())) return "Not available";
 
-  return date.toLocaleDateString("en-BD", {
+  return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",
-  });
+    timeZone: "UTC",
+  }).format(date);
 }
 
 function getPaymentStatus(order) {
@@ -141,6 +142,7 @@ export default function BuyerOrdersPage() {
   const [filter, setFilter] = useState("all");
   const [paymentId, setPaymentId] = useState("");
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [currentYear, setCurrentYear] = useState("2026");
 
   const loadOrders = useCallback(async (showRefresh = false) => {
     try {
@@ -174,6 +176,8 @@ export default function BuyerOrdersPage() {
   }, []);
 
   useEffect(() => {
+    setCurrentYear(String(new Date().getFullYear()));
+
     let active = true;
 
     const checkSession = async () => {
@@ -181,6 +185,8 @@ export default function BuyerOrdersPage() {
         const result = await authClient.getSession();
         const session = result?.data?.session;
         const user = result?.data?.user;
+
+        if (!active) return;
 
         if (!session || !user) {
           router.replace("/login");
@@ -201,7 +207,9 @@ export default function BuyerOrdersPage() {
           loadOrders();
         }
       } catch {
-        router.replace("/login");
+        if (active) {
+          router.replace("/login");
+        }
       }
     };
 
@@ -445,7 +453,7 @@ export default function BuyerOrdersPage() {
             </button>
 
             <p className="mt-5 text-center text-[10px] text-white/25">
-              © {new Date().getFullYear()} KrishiHaat
+              © {currentYear} KrishiHaat
             </p>
           </div>
         </aside>
