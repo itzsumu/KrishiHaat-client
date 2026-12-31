@@ -46,6 +46,24 @@ export default function AddBatchPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  // Client-side date values, set after hydration
+  const [todayDate, setTodayDate] = useState("");
+  const [currentYear, setCurrentYear] = useState("");
+
+  useEffect(() => {
+    const today = new Date();
+
+    setTodayDate(
+      [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0"),
+      ].join("-")
+    );
+
+    setCurrentYear(String(today.getFullYear()));
+  }, []);
+
   // Fetch active crops
   useEffect(() => {
     const fetchCrops = async () => {
@@ -89,17 +107,6 @@ export default function AddBatchPage() {
 
     setError("");
     setSuccess("");
-  };
-
-  // Minimum selectable date
-  const getTodayDate = () => {
-    const today = new Date();
-
-    return [
-      today.getFullYear(),
-      String(today.getMonth() + 1).padStart(2, "0"),
-      String(today.getDate()).padStart(2, "0"),
-    ].join("-");
   };
 
   // Create batch
@@ -211,13 +218,9 @@ export default function AddBatchPage() {
 
   return (
     <main className="min-h-screen bg-[#0B3023] text-white">
-
-      {/* Operator Dashboard Header */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B3023]/95 backdrop-blur-xl">
         <div className="flex min-h-[90px] items-center justify-between gap-3 px-5 sm:px-8 lg:px-10">
-
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-
             <Link
               href="/dashboard/operator/my-batches"
               aria-label="Back to My Batches"
@@ -230,12 +233,10 @@ export default function AddBatchPage() {
               <p className="mb-1 text-xs font-medium text-white/40">
                 Operator / My Batches
               </p>
-
               <h1 className="truncate text-lg font-bold tracking-tight sm:text-2xl">
                 Create New Batch
               </h1>
             </div>
-
           </div>
 
           <Link
@@ -245,16 +246,11 @@ export default function AddBatchPage() {
             <Layers3 size={19} />
             <span>My Batches</span>
           </Link>
-
         </div>
       </header>
 
-      {/* Main Form */}
       <div className="mx-auto max-w-4xl px-5 py-10 sm:px-8 lg:py-14">
-
-        {/* Page Introduction */}
         <div className="mb-9">
-
           <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D6B56D]/20 bg-[#D6B56D]/10 text-[#D6B56D]">
             <Plus size={28} />
           </div>
@@ -272,10 +268,8 @@ export default function AddBatchPage() {
             Fill in the details below to make your fresh
             produce available for pre-orders.
           </p>
-
         </div>
 
-        {/* Error Message */}
         {error && (
           <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-400/20 bg-red-500/10 p-4 text-sm text-red-200">
             <AlertCircle size={20} className="mt-0.5 shrink-0" />
@@ -283,7 +277,6 @@ export default function AddBatchPage() {
           </div>
         )}
 
-        {/* Success Message */}
         {success && (
           <div className="mb-6 flex items-start gap-3 rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-4 text-sm text-emerald-200">
             <CheckCircle2 size={20} className="mt-0.5 shrink-0" />
@@ -292,23 +285,17 @@ export default function AddBatchPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-7">
-
-          {/* Crop Information */}
           <section className="rounded-2xl border border-white/10 bg-white/[0.035] p-5 shadow-xl shadow-black/5 sm:p-7">
-
             <div className="mb-6 flex items-center gap-3 border-b border-white/10 pb-5">
-
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D6B56D]/10 text-[#D6B56D]">
                 <Sprout size={21} />
               </div>
-
               <div>
                 <h3 className="font-semibold">Crop Information</h3>
                 <p className="mt-1 text-xs text-white/40">
                   Select an active crop from the available list.
                 </p>
               </div>
-
             </div>
 
             <label className={labelClass}>
@@ -340,34 +327,26 @@ export default function AddBatchPage() {
                 No active crops found. Please contact the admin.
               </p>
             )}
-
           </section>
 
-          {/* Batch Details */}
           <section className="rounded-2xl border border-white/10 bg-white/[0.035] p-5 shadow-xl shadow-black/5 sm:p-7">
-
             <div className="mb-6 flex items-center gap-3 border-b border-white/10 pb-5">
-
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D6B56D]/10 text-[#D6B56D]">
                 <Package size={21} />
               </div>
-
               <div>
                 <h3 className="font-semibold">Batch Details</h3>
                 <p className="mt-1 text-xs text-white/40">
                   Tell customers about your upcoming harvest.
                 </p>
               </div>
-
             </div>
 
             <div className="space-y-5">
-
               <div>
                 <label className={labelClass}>
                   Batch Title <span className="text-red-400">*</span>
                 </label>
-
                 <input
                   type="text"
                   name="title"
@@ -380,10 +359,7 @@ export default function AddBatchPage() {
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Description
-                </label>
-
+                <label className={labelClass}>Description</label>
                 <textarea
                   name="description"
                   value={form.description}
@@ -395,16 +371,12 @@ export default function AddBatchPage() {
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Product Image URL
-                </label>
-
+                <label className={labelClass}>Product Image URL</label>
                 <div className="relative">
                   <ImagePlus
                     size={18}
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-white/35"
                   />
-
                   <input
                     type="url"
                     name="image"
@@ -414,54 +386,42 @@ export default function AddBatchPage() {
                     className={`${inputClass} pl-11`}
                   />
                 </div>
-
                 <p className="mt-2 text-xs text-white/35">
                   Optional. Paste a publicly accessible image URL.
                 </p>
               </div>
-
             </div>
           </section>
 
-          {/* Harvest & Location */}
           <section className="rounded-2xl border border-white/10 bg-white/[0.035] p-5 shadow-xl shadow-black/5 sm:p-7">
-
             <div className="mb-6 flex items-center gap-3 border-b border-white/10 pb-5">
-
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D6B56D]/10 text-[#D6B56D]">
                 <CalendarDays size={21} />
               </div>
-
               <div>
-                <h3 className="font-semibold">
-                  Harvest & Location
-                </h3>
+                <h3 className="font-semibold">Harvest & Location</h3>
                 <p className="mt-1 text-xs text-white/40">
                   Set the expected harvest date and location.
                 </p>
               </div>
-
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2">
-
               <div>
                 <label className={labelClass}>
                   Harvest Date <span className="text-red-400">*</span>
                 </label>
-
                 <div className="relative">
                   <CalendarDays
                     size={18}
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-white/35"
                   />
-
                   <input
                     type="date"
                     name="harvestDate"
                     value={form.harvestDate}
                     onChange={handleChange}
-                    min={getTodayDate()}
+                    min={todayDate || undefined}
                     required
                     className={`${inputClass} pl-11 [color-scheme:dark]`}
                   />
@@ -472,13 +432,11 @@ export default function AddBatchPage() {
                 <label className={labelClass}>
                   District <span className="text-red-400">*</span>
                 </label>
-
                 <div className="relative">
                   <MapPin
                     size={18}
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-white/35"
                   />
-
                   <input
                     type="text"
                     name="district"
@@ -490,37 +448,27 @@ export default function AddBatchPage() {
                   />
                 </div>
               </div>
-
             </div>
           </section>
 
-          {/* Quantity & Pricing */}
           <section className="rounded-2xl border border-white/10 bg-white/[0.035] p-5 shadow-xl shadow-black/5 sm:p-7">
-
             <div className="mb-6 flex items-center gap-3 border-b border-white/10 pb-5">
-
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D6B56D]/10 text-[#D6B56D]">
                 <Banknote size={21} />
               </div>
-
               <div>
-                <h3 className="font-semibold">
-                  Quantity & Pricing
-                </h3>
+                <h3 className="font-semibold">Quantity & Pricing</h3>
                 <p className="mt-1 text-xs text-white/40">
                   Set your available harvest quantity and prices.
                 </p>
               </div>
-
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2">
-
               <div>
                 <label className={labelClass}>
                   Total Quantity (KG) <span className="text-red-400">*</span>
                 </label>
-
                 <input
                   type="number"
                   name="totalKg"
@@ -538,7 +486,6 @@ export default function AddBatchPage() {
                 <label className={labelClass}>
                   Price per KG (৳) <span className="text-red-400">*</span>
                 </label>
-
                 <input
                   type="number"
                   name="pricePerKg"
@@ -556,7 +503,6 @@ export default function AddBatchPage() {
                 <label className={labelClass}>
                   Minimum Order (KG) <span className="text-red-400">*</span>
                 </label>
-
                 <input
                   type="number"
                   name="minOrderKg"
@@ -571,16 +517,12 @@ export default function AddBatchPage() {
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Delivery Charge (৳)
-                </label>
-
+                <label className={labelClass}>Delivery Charge (৳)</label>
                 <div className="relative">
                   <Truck
                     size={18}
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-white/35"
                   />
-
                   <input
                     type="number"
                     name="deliveryCharge"
@@ -593,35 +535,28 @@ export default function AddBatchPage() {
                   />
                 </div>
               </div>
-
             </div>
 
             <div className="mt-6 rounded-xl border border-[#D6B56D]/15 bg-[#D6B56D]/5 p-4">
-
               <div className="flex items-start gap-3">
                 <Banknote
                   size={20}
                   className="mt-0.5 shrink-0 text-[#D6B56D]"
                 />
-
                 <div>
                   <p className="text-sm font-medium text-[#E8CB8D]">
                     Pricing Information
                   </p>
-
                   <p className="mt-1 text-xs leading-6 text-white/50">
                     Customers pay according to their ordered quantity
                     and your listed price. Delivery charge is added separately.
                   </p>
                 </div>
               </div>
-
             </div>
           </section>
 
-          {/* Form Actions */}
           <div className="flex flex-col-reverse gap-3 pb-8 sm:flex-row sm:justify-end">
-
             <Link
               href="/dashboard/operator/my-batches"
               className="rounded-xl border border-white/10 px-7 py-3.5 text-center text-sm font-medium text-white/70 transition hover:border-white/20 hover:bg-white/5 hover:text-white"
@@ -650,15 +585,12 @@ export default function AddBatchPage() {
                 </>
               )}
             </button>
-
           </div>
         </form>
 
-        {/* Footer */}
         <footer className="border-t border-white/10 py-6 text-center text-xs text-white/35">
-          © {new Date().getFullYear()} KrishiHaat. Growing together, delivering freshness.
+          © {currentYear || "2026"} KrishiHaat. Growing together, delivering freshness.
         </footer>
-
       </div>
     </main>
   );
