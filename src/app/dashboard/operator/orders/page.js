@@ -20,7 +20,6 @@ import {
   MapPin,
   CalendarDays,
   Banknote,
-  Truck,
   Filter,
   ClipboardList,
 } from "lucide-react";
@@ -31,11 +30,18 @@ const API_URL =
 const formatDate = (date) => {
   if (!date) return "Not available";
 
-  return new Date(date).toLocaleDateString("en-GB", {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Not available";
+  }
+
+  return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  });
+    timeZone: "UTC",
+  }).format(parsedDate);
 };
 
 const formatMoney = (amount) => {
@@ -74,6 +80,7 @@ export default function OperatorOrdersPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
+  const [currentYear, setCurrentYear] = useState("2026");
 
   const fetchOrders = async (isRefresh = false) => {
     try {
@@ -119,6 +126,7 @@ export default function OperatorOrdersPage() {
   };
 
   useEffect(() => {
+    setCurrentYear(String(new Date().getFullYear()));
     fetchOrders();
   }, []);
 
@@ -692,7 +700,7 @@ export default function OperatorOrdersPage() {
 
         {/* Footer */}
         <footer className="mt-12 border-t border-white/10 py-6 text-center text-xs text-white/35">
-          © {new Date().getFullYear()} KrishiHaat. Growing together, delivering freshness.
+          © {currentYear} KrishiHaat. Growing together, delivering freshness.
         </footer>
 
       </div>
