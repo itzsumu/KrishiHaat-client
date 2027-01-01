@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -27,6 +28,8 @@ import {
   Loader2,
   RefreshCw,
   Ban,
+  Pencil,
+  Save,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 
@@ -100,6 +103,11 @@ export default function OperatorMyBatchesPage() {
   const [activeFilter, setActiveFilter] = useState("all");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // Edit Batch States
+  const [editingBatch, setEditingBatch] = useState(null);
+  const [editForm, setEditForm] = useState({});
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const loadBatches = useCallback(async () => {
     try {
@@ -235,6 +243,128 @@ export default function OperatorMyBatchesPage() {
       setError(err.message || "Failed to cancel batch.");
     } finally {
       setActionId("");
+    }
+  };
+
+  // Open Edit Modal
+  const openEditModal = (batch) => {
+    setError("");
+    setSuccess("");
+
+    setEditingBatch(batch);
+
+    setEditForm({
+      title: batch.title || "",
+      description: batch.description || "",
+      image: batch.image || "",
+      district: batch.district || "",
+      harvestDate: batch.harvestDate
+        ? String(batch.harvestDate).slice(0, 10)
+        : "",
+      totalKg: batch.totalKg ?? "",
+      pricePerKg: batch.pricePerKg ?? "",
+      minOrderKg: batch.minOrderKg ?? "",
+      deliveryCharge: batch.deliveryCharge ?? 0,
+    });
+  };
+
+  // Close Edit Modal
+  const closeEditModal = () => {
+    if (savingEdit) return;
+
+    setEditingBatch(null);
+    setEditForm({});
+  };
+
+  // Handle Edit Form Changes
+  const handleEditChange = (e) => {
+    const { name, value } = e.target;
+
+    setEditForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
+
+  // Save Batch Changes
+  const saveBatchChanges = async (e) => {
+    e.preventDefault();
+
+    if (!editingBatch) return;
+
+    const totalKg = Number(editForm.totalKg);
+    const pricePerKg = Number(editForm.pricePerKg);
+    const minOrderKg = Number(editForm.minOrderKg);
+    const deliveryCharge = Number(editForm.deliveryCharge);
+
+    const soldKg =
+      Number(editingBatch.totalKg || 0) -
+      Number(editingBatch.availableKg || 0);
+
+    if (
+      !editForm.title.trim() ||
+      !editForm.district.trim() ||
+      !editForm.harvestDate
+    ) {
+      setError("Please fill in all required fields.");
+      return;
+    }
+
+    if (
+      !Number.isInteger(totalKg) ||
+      !Number.isInteger(minOrderKg) ||
+      totalKg < soldKg + minOrderKg ||
+      minOrderKg < 1 ||
+      !Number.isFinite(pricePerKg) ||
+      pricePerKg <= 0 ||
+      !Number.isFinite(deliveryCharge) ||
+      deliveryCharge < 0
+    ) {
+      setError(
+        "Please enter valid quantity and pricing information. Total quantity must include already sold quantity."
+      );
+      return;
+    }
+
+    try {
+      setSavingEdit(true);
+      setError("");
+      setSuccess("");
+
+      const response = await fetch(
+        `${API_URL}/batches/${editingBatch._id}`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ...editForm,
+            totalKg,
+            pricePerKg,
+            minOrderKg,
+            deliveryCharge,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Could not update batch.");
+      }
+
+      setEditingBatch(null);
+      setEditForm({});
+
+      setSuccess(data.message || "Batch updated successfully.");
+
+      await loadBatches();
+    } catch (err) {
+      setError(err.message || "Failed to update batch.");
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -839,6 +969,16 @@ export default function OperatorMyBatchesPage() {
                       <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-3">
                         {batch.status === "open" && (
                           <>
+                            {/* Edit Button */}
+                            <button
+                              onClick={() => openEditModal(batch)}
+                              disabled={actionId === batch._id || savingEdit}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#EAC47E]/30 bg-[#EAC47E]/10 px-3 py-2 text-[9px] font-bold text-[#EAC47E] transition hover:bg-[#EAC47E]/20 disabled:opacity-50"
+                            >
+                              <Pencil size={11} />
+                              Edit
+                            </button>
+
                             <button
                               onClick={() => cancelBatch(batch)}
                               disabled={actionId === batch._id}
@@ -906,6 +1046,206 @@ export default function OperatorMyBatchesPage() {
               </div>
             )}
           </section>
+
+          {/* Edit Batch Modal */}
+          {editingBatch && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
+              <div className="my-auto w-full max-w-2xl rounded-2xl border border-white/20 bg-[#103B2A] p-5 shadow-2xl sm:p-7">
+                <div className="mb-6 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-xl font-extrabold text-white">
+                      Edit Harvest Batch
+                    </h2>
+                    <p className="mt-1 text-[10px] text-white/50">
+                      Update your batch information and pricing.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={closeEditModal}
+                    disabled={savingEdit}
+                    className="rounded-lg border border-white/10 bg-white/10 p-2 text-white/70 hover:bg-white/20 disabled:opacity-50"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <form onSubmit={saveBatchChanges}>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {/* Title */}
+                    <div className="sm:col-span-2">
+                      <label className="mb-2 block text-[10px] font-bold text-white/70">
+                        Batch Title *
+                      </label>
+                      <input
+                        name="title"
+                        value={editForm.title}
+                        onChange={handleEditChange}
+                        required
+                        className="w-full rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-sm text-white outline-none focus:border-[#EAC47E]"
+                      />
+                    </div>
+
+                    {/* Description */}
+                    <div className="sm:col-span-2">
+                      <label className="mb-2 block text-[10px] font-bold text-white/70">
+                        Description
+                      </label>
+                      <textarea
+                        name="description"
+                        value={editForm.description}
+                        onChange={handleEditChange}
+                        rows={3}
+                        className="w-full rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-sm text-white outline-none focus:border-[#EAC47E]"
+                      />
+                    </div>
+
+                    {/* District */}
+                    <div>
+                      <label className="mb-2 block text-[10px] font-bold text-white/70">
+                        District *
+                      </label>
+                      <input
+                        name="district"
+                        value={editForm.district}
+                        onChange={handleEditChange}
+                        required
+                        className="w-full rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-sm text-white outline-none focus:border-[#EAC47E]"
+                      />
+                    </div>
+
+                    {/* Harvest Date */}
+                    <div>
+                      <label className="mb-2 block text-[10px] font-bold text-white/70">
+                        Harvest Date *
+                      </label>
+                      <input
+                        type="date"
+                        name="harvestDate"
+                        value={editForm.harvestDate}
+                        onChange={handleEditChange}
+                        required
+                        min={new Date().toLocaleDateString("en-CA")}
+                        className="w-full rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-sm text-white outline-none focus:border-[#EAC47E]"
+                      />
+                    </div>
+
+                    {/* Total Quantity */}
+                    <div>
+                      <label className="mb-2 block text-[10px] font-bold text-white/70">
+                        Total Quantity (KG) *
+                      </label>
+                      <input
+                        type="number"
+                        name="totalKg"
+                        min={1}
+                        step="1"
+                        value={editForm.totalKg}
+                        onChange={handleEditChange}
+                        required
+                        className="w-full rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-sm text-white outline-none focus:border-[#EAC47E]"
+                      />
+                    </div>
+
+                    {/* Price */}
+                    <div>
+                      <label className="mb-2 block text-[10px] font-bold text-white/70">
+                        Price Per KG (৳) *
+                      </label>
+                      <input
+                        type="number"
+                        name="pricePerKg"
+                        min="0.01"
+                        step="0.01"
+                        value={editForm.pricePerKg}
+                        onChange={handleEditChange}
+                        required
+                        className="w-full rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-sm text-white outline-none focus:border-[#EAC47E]"
+                      />
+                    </div>
+
+                    {/* Minimum Order */}
+                    <div>
+                      <label className="mb-2 block text-[10px] font-bold text-white/70">
+                        Minimum Order (KG) *
+                      </label>
+                      <input
+                        type="number"
+                        name="minOrderKg"
+                        min={1}
+                        step="1"
+                        value={editForm.minOrderKg}
+                        onChange={handleEditChange}
+                        required
+                        className="w-full rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-sm text-white outline-none focus:border-[#EAC47E]"
+                      />
+                    </div>
+
+                    {/* Delivery Charge */}
+                    <div>
+                      <label className="mb-2 block text-[10px] font-bold text-white/70">
+                        Delivery Charge (৳)
+                      </label>
+                      <input
+                        type="number"
+                        name="deliveryCharge"
+                        min={0}
+                        step="0.01"
+                        value={editForm.deliveryCharge}
+                        onChange={handleEditChange}
+                        className="w-full rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-sm text-white outline-none focus:border-[#EAC47E]"
+                      />
+                    </div>
+
+                    {/* Image URL */}
+                    <div className="sm:col-span-2">
+                      <label className="mb-2 block text-[10px] font-bold text-white/70">
+                        Image URL
+                      </label>
+                      <input
+                        type="url"
+                        name="image"
+                        value={editForm.image}
+                        onChange={handleEditChange}
+                        placeholder="https://example.com/image.jpg"
+                        className="w-full rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-[#EAC47E]"
+                      />
+                    </div>
+                  </div>
+
+                  <p className="mt-4 text-[10px] leading-5 text-white/45">
+                    Note: Already sold quantity cannot be reduced. Only
+                    open batches can be edited.
+                  </p>
+
+                  <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-white/10 pt-5">
+                    <button
+                      type="button"
+                      onClick={closeEditModal}
+                      disabled={savingEdit}
+                      className="rounded-xl border border-white/15 bg-white/[0.07] px-5 py-3 text-[10px] font-bold text-white/70 transition hover:bg-white/15 disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={savingEdit}
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#EAC47E] px-5 py-3 text-[10px] font-extrabold text-[#173D2B] transition hover:bg-white disabled:opacity-50"
+                    >
+                      {savingEdit ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Save size={14} />
+                      )}
+                      {savingEdit ? "Saving..." : "Save Changes"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
 
           {/* Footer */}
           <footer className="mt-14 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-7 text-center text-[9px] text-white/40 sm:flex-row sm:text-left">
