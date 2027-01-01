@@ -56,6 +56,24 @@ function RobotAvatar({ size = "normal" }) {
   );
 }
 
+function ThinkingIndicator() {
+  return (
+    <div className="flex items-center gap-2">
+      <RobotAvatar size="small" />
+
+      <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-white/70 bg-white/75 px-3 py-2.5 text-xs text-green-900 shadow-sm backdrop-blur-md">
+        <span className="font-medium">Thinking</span>
+
+        <span className="flex items-center gap-1">
+          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-green-700 [animation-delay:-0.3s]" />
+          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-green-700 [animation-delay:-0.15s]" />
+          <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-green-700" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export default function FloatingChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([initialMessage]);
@@ -249,15 +267,7 @@ export default function FloatingChatbot() {
               </div>
             ))}
 
-            {loading && (
-              <div className="flex items-center gap-2">
-                <RobotAvatar size="small" />
-
-                <div className="rounded-2xl border border-white/70 bg-white/75 px-3 py-2.5 text-xs text-green-900 shadow-sm">
-                  Thinking...
-                </div>
-              </div>
-            )}
+            {loading && <ThinkingIndicator />}
 
             {error && (
               <p className="ml-9 rounded-lg border border-red-200/70 bg-red-50/80 p-2.5 text-[11px] text-red-700">
