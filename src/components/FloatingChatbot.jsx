@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -188,7 +189,7 @@ export default function FloatingChatbot() {
           </div>
 
           {/* Chat Messages */}
-          <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
+          <div className="flex-1 space-y-2 overflow-y-auto p-3.5">
             {messages.map((message, index) => (
               <div
                 key={index}
@@ -203,41 +204,47 @@ export default function FloatingChatbot() {
                 )}
 
                 <div
-                  className={`max-w-[84%] whitespace-pre-wrap rounded-2xl px-3 py-2.5 text-[12px] leading-[1.7] shadow-sm ${
+                  className={`max-w-[84%] rounded-2xl px-3 py-2.5 text-[12px] leading-5 shadow-sm ${
                     message.role === "user"
-                      ? "rounded-br-sm border border-green-700/20 bg-green-900/95 text-white"
+                      ? "whitespace-pre-wrap rounded-br-sm border border-green-700/20 bg-green-900/95 text-white"
                       : "rounded-bl-sm border border-white/70 bg-white/75 text-gray-800 backdrop-blur-md"
                   }`}
                 >
-                  <div className="text-[12px] leading-7">
-  <ReactMarkdown
-    components={{
-      p: ({ children }) => (
-        <p className="mb-2 last:mb-0">{children}</p>
-      ),
-      ul: ({ children }) => (
-        <ul className="my-2 list-disc space-y-1 pl-4">
-          {children}
-        </ul>
-      ),
-      ol: ({ children }) => (
-        <ol className="my-2 list-decimal space-y-1 pl-4">
-          {children}
-        </ol>
-      ),
-      li: ({ children }) => (
-        <li className="pl-1">{children}</li>
-      ),
-      strong: ({ children }) => (
-        <strong className="font-bold text-green-950">
-          {children}
-        </strong>
-      ),
-    }}
-  >
-    {message.content}
-  </ReactMarkdown>
-</div>
+                  {message.role === "assistant" ? (
+                    <ReactMarkdown
+                      components={{
+                        p: ({ children }) => (
+                          <p className="mb-1 leading-5 last:mb-0">
+                            {children}
+                          </p>
+                        ),
+                        ul: ({ children }) => (
+                          <ul className="my-1 list-disc space-y-0 pl-4">
+                            {children}
+                          </ul>
+                        ),
+                        ol: ({ children }) => (
+                          <ol className="my-1 list-decimal space-y-0 pl-4">
+                            {children}
+                          </ol>
+                        ),
+                        li: ({ children }) => (
+                          <li className="pl-0.5 leading-5">
+                            {children}
+                          </li>
+                        ),
+                        strong: ({ children }) => (
+                          <strong className="font-semibold text-green-950">
+                            {children}
+                          </strong>
+                        ),
+                      }}
+                    >
+                      {message.content}
+                    </ReactMarkdown>
+                  ) : (
+                    message.content
+                  )}
                 </div>
               </div>
             ))}
