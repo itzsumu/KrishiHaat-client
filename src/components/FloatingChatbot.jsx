@@ -9,7 +9,7 @@ import {
   Minus,
   Sparkles,
 } from "lucide-react";
-
+import ReactMarkdown from "react-markdown";
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -209,7 +209,35 @@ export default function FloatingChatbot() {
                       : "rounded-bl-sm border border-white/70 bg-white/75 text-gray-800 backdrop-blur-md"
                   }`}
                 >
-                  {message.content}
+                  <div className="text-[12px] leading-7">
+  <ReactMarkdown
+    components={{
+      p: ({ children }) => (
+        <p className="mb-2 last:mb-0">{children}</p>
+      ),
+      ul: ({ children }) => (
+        <ul className="my-2 list-disc space-y-1 pl-4">
+          {children}
+        </ul>
+      ),
+      ol: ({ children }) => (
+        <ol className="my-2 list-decimal space-y-1 pl-4">
+          {children}
+        </ol>
+      ),
+      li: ({ children }) => (
+        <li className="pl-1">{children}</li>
+      ),
+      strong: ({ children }) => (
+        <strong className="font-bold text-green-950">
+          {children}
+        </strong>
+      ),
+    }}
+  >
+    {message.content}
+  </ReactMarkdown>
+</div>
                 </div>
               </div>
             ))}
