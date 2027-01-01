@@ -97,6 +97,7 @@ export default function FloatingChatbot() {
     setMessages((previous) => [
       ...previous,
       { role: "user", content: message },
+      { role: "assistant", content: "" },
     ]);
 
     setInput("");
@@ -108,29 +109,124 @@ export default function FloatingChatbot() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "text/event-stream",
         },
         credentials: "include",
         body: JSON.stringify({ message }),
       });
 
-      const data = await response.json();
-
       if (!response.ok) {
-        throw new Error(data.message || "Something went wrong.");
+        let errorMessage = "Something went wrong.";
+
+        try {
+          const data = await response.json();
+          errorMessage = data.message || errorMessage;
+        } catch {
+          // Keep fallback message.
+        }
+
+        throw new Error(errorMessage);
       }
 
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content: data.answer,
-        },
-      ]);
+      if (!response.body) {
+        throw new Error("Streaming is not supported by this connection.");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+
+      let buffer = "";
+      let receivedText = false;
+
+      const appendText = (chunk) => {
+        if (!chunk) return;
+
+        receivedText = true;
+
+        setMessages((previous) => {
+          const updated = [...previous];
+          const lastIndex = updated.length - 1;
+
+          updated[lastIndex] = {
+            ...updated[lastIndex],
+            content: updated[lastIndex].content + chunk,
+          };
+
+          return updated;
+        });
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        const events = buffer.split("\n\n");
+        buffer = events.pop() || "";
+
+        for (const event of events) {
+          const dataLine = event
+            .split("\n")
+            .find((line) => line.startsWith("data: "));
+
+          if (!dataLine) continue;
+
+          const data = JSON.parse(dataLine.slice(6));
+
+          if (data.type === "chunk") {
+            appendText(data.text);
+          }
+
+          if (data.type === "error") {
+            throw new Error(data.message);
+          }
+        }
+      }
+
+      buffer += decoder.decode();
+
+      if (buffer.trim()) {
+        const dataLine = buffer
+          .split("\n")
+          .find((line) => line.startsWith("data: "));
+
+        if (dataLine) {
+          const data = JSON.parse(dataLine.slice(6));
+
+          if (data.type === "chunk") {
+            appendText(data.text);
+          }
+
+          if (data.type === "error") {
+            throw new Error(data.message);
+          }
+        }
+      }
+
+      if (!receivedText) {
+        throw new Error("The assistant returned an empty response.");
+      }
     } catch (err) {
       setError(
         err.message ||
           "Unable to connect to the assistant. Please try again."
       );
+
+      setMessages((previous) => {
+        const updated = [...previous];
+
+        if (
+          updated.length > 0 &&
+          updated[updated.length - 1].role === "assistant" &&
+          !updated[updated.length - 1].content
+        ) {
+          updated.pop();
+        }
+
+        return updated;
+      });
     } finally {
       setLoading(false);
     }
@@ -143,7 +239,6 @@ export default function FloatingChatbot() {
 
   return (
     <>
-      {/* Floating Robot Button */}
       {!isOpen && (
         <button
           type="button"
@@ -159,7 +254,6 @@ export default function FloatingChatbot() {
         </button>
       )}
 
-      {/* Chat Window */}
       {isOpen && (
         <section
           className="fixed bottom-4 right-3 z-[100] flex h-[min(490px,calc(100vh-32px))] w-[min(350px,calc(100vw-24px))] flex-col overflow-hidden rounded-[24px] border border-white/60 shadow-[0_15px_50px_rgba(15,60,35,0.25)] sm:bottom-5 sm:right-5"
@@ -170,7 +264,6 @@ export default function FloatingChatbot() {
           }}
           aria-label="KrishiHaat Harvest Assistant"
         >
-          {/* Header */}
           <div className="relative flex items-center gap-3 overflow-hidden bg-gradient-to-r from-green-950 via-green-900 to-green-800 px-4 py-3.5 text-white">
             <div className="absolute -right-5 -top-8 h-24 w-24 rounded-full bg-emerald-400/15 blur-2xl" />
 
@@ -206,7 +299,6 @@ export default function FloatingChatbot() {
             </button>
           </div>
 
-          {/* Chat Messages */}
           <div className="flex-1 space-y-2 overflow-y-auto p-3.5">
             {messages.map((message, index) => (
               <div
@@ -267,7 +359,10 @@ export default function FloatingChatbot() {
               </div>
             ))}
 
-            {loading && <ThinkingIndicator />}
+            {loading &&
+              !messages[messages.length - 1]?.content && (
+                <ThinkingIndicator />
+              )}
 
             {error && (
               <p className="ml-9 rounded-lg border border-red-200/70 bg-red-50/80 p-2.5 text-[11px] text-red-700">
@@ -278,7 +373,6 @@ export default function FloatingChatbot() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Suggestions */}
           {messages.length === 1 && !loading && (
             <div className="border-t border-white/30 bg-transparent px-3 py-2.5">
               <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-green-950">
@@ -302,7 +396,6 @@ export default function FloatingChatbot() {
             </div>
           )}
 
-          {/* Message Input */}
           <form
             onSubmit={handleSubmit}
             className="flex items-center gap-2 border-t border-white/30 bg-transparent p-3"
@@ -327,7 +420,6 @@ export default function FloatingChatbot() {
             </button>
           </form>
 
-          {/* Footer */}
           <div className="bg-green-950/85 py-1.5 text-center text-[9px] tracking-wide text-green-100">
             Powered by Gemini AI · KrishiHaat 🌱
           </div>
