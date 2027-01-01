@@ -63,17 +63,17 @@ export default function LoginPage() {
         );
       }
 
-      let dashboardPath = "/dashboard/user";
+let redirectPath = "/";
 
-      if (user.role === "admin") {
-        dashboardPath = "/dashboard/admin";
-      } else if (user.role === "operator") {
-        dashboardPath = "/dashboard/operator";
-      }
+if (user.role === "admin") {
+  redirectPath = "/dashboard/admin";
+} else if (user.role === "operator") {
+  redirectPath = "/dashboard/operator";
+}
 
-      // Full navigation ensures the newly created session
-      // is available when the dashboard loads.
-      window.location.replace(dashboardPath);
+// User goes to the main website.
+// Operator and Admin go to their dashboards.
+window.location.replace(redirectPath);
     } catch (err) {
       setError(
         err?.message || "Login failed. Please try again."
