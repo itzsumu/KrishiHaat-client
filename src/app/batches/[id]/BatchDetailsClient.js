@@ -504,6 +504,24 @@ export default function BatchDetailsPage({ batchId }) {
                   />
                 </div>
               )}
+
+              {/* Harvest Description */}
+              <div className="mt-6 border-t border-white/10 pt-6">
+                <div className="flex items-center gap-2">
+                  <Sprout size={18} className="text-[#D6B56D]" />
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#D6B56D]">
+                    About This Harvest
+                  </h3>
+                </div>
+
+                <div className="mt-4 rounded-2xl border border-white/10 bg-black/10 p-5">
+                  <p className="whitespace-pre-line text-sm leading-7 text-white/75">
+                    {batch.description?.trim()
+                      ? batch.description
+                      : "No description has been provided for this harvest yet."}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
 
