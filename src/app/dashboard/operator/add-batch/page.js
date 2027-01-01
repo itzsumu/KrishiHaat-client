@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -18,6 +17,7 @@ import {
   Plus,
   Sprout,
   Layers3,
+  Sparkles,
 } from "lucide-react";
 
 const API_URL =
@@ -43,10 +43,10 @@ export default function AddBatchPage() {
   const [crops, setCrops] = useState([]);
   const [loadingCrops, setLoadingCrops] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [generatingDescription, setGeneratingDescription] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Client-side date values, set after hydration
   const [todayDate, setTodayDate] = useState("");
   const [currentYear, setCurrentYear] = useState("");
 
@@ -64,7 +64,6 @@ export default function AddBatchPage() {
     setCurrentYear(String(today.getFullYear()));
   }, []);
 
-  // Fetch active crops
   useEffect(() => {
     const fetchCrops = async () => {
       try {
@@ -96,7 +95,6 @@ export default function AddBatchPage() {
     fetchCrops();
   }, []);
 
-  // Handle input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -107,6 +105,105 @@ export default function AddBatchPage() {
 
     setError("");
     setSuccess("");
+  };
+
+  // Generate batch description using Gemini AI
+  const handleGenerateDescription = async () => {
+    setError("");
+    setSuccess("");
+
+    const selectedCrop = crops.find(
+      (crop) => crop._id === form.cropId
+    );
+
+    if (!selectedCrop) {
+      setError("Please select a crop first.");
+      return;
+    }
+
+    if (!form.title.trim() || !form.district.trim()) {
+      setError("Please enter the batch title and district first.");
+      return;
+    }
+
+    const totalKg = Number(form.totalKg);
+    const pricePerKg = Number(form.pricePerKg);
+    const minOrderKg = Number(form.minOrderKg);
+    const deliveryCharge = Number(form.deliveryCharge || 0);
+
+    if (
+      !Number.isFinite(totalKg) ||
+      totalKg <= 0 ||
+      !Number.isFinite(pricePerKg) ||
+      pricePerKg <= 0
+    ) {
+      setError("Please enter valid quantity and price before generating.");
+      return;
+    }
+
+    if (
+      !Number.isFinite(minOrderKg) ||
+      minOrderKg <= 0 ||
+      minOrderKg > totalKg
+    ) {
+      setError("Please enter a valid minimum order quantity.");
+      return;
+    }
+
+    if (!form.harvestDate) {
+      setError("Please select a harvest date first.");
+      return;
+    }
+
+    try {
+      setGeneratingDescription(true);
+
+      const response = await fetch(
+        `${API_URL}/ai/batch-description`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            cropName: selectedCrop.name,
+            category: selectedCrop.category || "Fresh Produce",
+            title: form.title.trim(),
+            district: form.district.trim(),
+            availableKg: totalKg,
+            pricePerKg,
+            minOrderKg,
+            harvestDate: form.harvestDate,
+            deliveryCharge,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Could not generate description."
+        );
+      }
+
+      setForm((prev) => ({
+        ...prev,
+        description: data.description,
+      }));
+
+      setSuccess(
+        "AI description generated! You can edit it before creating your batch."
+      );
+    } catch (err) {
+      setError(
+        err.message ||
+          "AI description generation failed. Please try again."
+      );
+    } finally {
+      setGeneratingDescription(false);
+    }
   };
 
   // Create batch
@@ -352,22 +449,51 @@ export default function AddBatchPage() {
                   name="title"
                   value={form.title}
                   onChange={handleChange}
-                  placeholder="e.g. Fresh Organic Potato Harvest"
+                  placeholder="e.g. Fresh Potato Harvest"
                   className={inputClass}
                   required
                 />
               </div>
 
               <div>
-                <label className={labelClass}>Description</label>
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
+                  <label className="text-sm font-medium text-white/80">
+                    Description
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={handleGenerateDescription}
+                    disabled={generatingDescription || submitting}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D6B56D]/30 bg-[#D6B56D]/10 px-4 py-2.5 text-xs font-semibold text-[#E8CB8D] transition hover:border-[#D6B56D] hover:bg-[#D6B56D]/20 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {generatingDescription ? (
+                      <>
+                        <LoaderCircle size={16} className="animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={16} />
+                        Generate with AI
+                      </>
+                    )}
+                  </button>
+                </div>
+
                 <textarea
                   name="description"
                   value={form.description}
                   onChange={handleChange}
-                  rows={4}
-                  placeholder="Describe your harvest, freshness, quality and farming method..."
+                  rows={5}
+                  placeholder="Write your harvest description or generate one with AI..."
                   className={`${inputClass} resize-y`}
                 />
+
+                <p className="mt-2 text-xs leading-5 text-white/40">
+                  AI will create a description using your batch details.
+                  You can edit the generated text before publishing.
+                </p>
               </div>
 
               <div>
@@ -568,6 +694,7 @@ export default function AddBatchPage() {
               type="submit"
               disabled={
                 submitting ||
+                generatingDescription ||
                 loadingCrops ||
                 crops.length === 0
               }
@@ -589,7 +716,7 @@ export default function AddBatchPage() {
         </form>
 
         <footer className="border-t border-white/10 py-6 text-center text-xs text-white/35">
-          © {currentYear || "2026"} KrishiHaat. Growing together, delivering freshness.
+          © {currentYear || "2027"} KrishiHaat. Growing together, delivering freshness.
         </footer>
       </div>
     </main>
