@@ -1,5 +1,5 @@
-
 import "./globals.css";
+import FloatingChatbot from "../components/FloatingChatbot";
 
 export const metadata = {
   title: "KrishiHaat | Fresh From Farm to Home",
@@ -10,7 +10,10 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
-      <body>{children}</body>
+      <body>
+        {children}
+        <FloatingChatbot />
+      </body>
     </html>
   );
 }
